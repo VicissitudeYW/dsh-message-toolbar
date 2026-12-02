@@ -6,6 +6,7 @@ node_modules/
 # Local tests, documentation and preview tools
 /test/
 /docs/
+/.tmp/
 /scripts/preview-assets.mjs
 /scripts/preview-menu.mjs
 /scripts/showcase.mjs

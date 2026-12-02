@@ -1,5 +1,10 @@
 # Active Tasks
 
+- [x] 修复用户消息 Markdown 气泡的多余空行（CSS 层叠顺序）：`.mtt-bubble-md{white-space:normal}` 被后声明的 `.mtt-bubble{...white-space:pre-wrap}` 覆盖，官方渲染器块间的字面 `'\n'` 因而画成整行空行。改双类选择器并收紧块间距。（2026-12-02）
+  - 根因不是 Markdown 解析，而是同一 CSS 数组内同特异性 `(0,1,0)` 的声明顺序：`.mtt-bubble-md` 在前、`.mtt-bubble` 在后。改双类 `.mtt-bubble.mtt-bubble-md`（`(0,2,0)`）并置于 `.mtt-bubble` 之后，覆盖不再依赖数组顺序；气泡内 `p/ul/ol/blockquote/pre` 的 margin 由 16px 收到 8px。
+  - 浏览器实证（`.tmp/bubble-before-after.html`，真实 166 条插件 CSS + 官方渲染器 DOM 形状）：修复前 474px、修复后 236px；纯文本气泡仍为 `pre-wrap`（不受影响）。
+  - 本工作区无 `test/` 目录，全量测试无法运行；构建、`node --check lib/index.js`、`git diff --check` 通过。未运行 `npm run sync`、未重启 DSH，真实 profile/GUI 未验收。
+
 - [x] 推送自动化重答修复到 GitHub，并更新本地 desktop 插件。（2026-11-25；用户已明确授权推送与同步）
   - `npm run sync -- desktop` 已完成，安装目录内全部 20 个同步文件的 SHA-256 与仓库一致；安装版本仍为 1.12.5，四个模块语法检查通过。重新运行全量测试：209 通过、1 项符号链接权限跳过、0 失败；没有重启日常 DSH，需要用户完全退出后重新打开加载。
 
