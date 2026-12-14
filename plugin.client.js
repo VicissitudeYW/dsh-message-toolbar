@@ -17,6 +17,7 @@
 
 const ROUTE = '/message-toolbar';
 const VIEW_ORDER = 17;
+const VERSION_VIEW_ID = 'message-toolbar';
 const PREFS_KEY = 'dsh-message-toolbar:prefs';
 const I18N_NS = 'dsh-message-toolbar';
 const translationRequests = new Map();
@@ -505,6 +506,94 @@ function useToolbar(sessionId) {
   React.useEffect(function () { return store.subscribe(force); }, []);
   React.useEffect(function () { if (sessionId) store.ensure(sessionId); }, [sessionId]);
   return sessionId ? store.get(sessionId) : null;
+}
+
+function hasVersionHistory(state, sessionId) {
+  const versions = state && Array.isArray(state.versions) ? state.versions : null;
+  if (versions === null) return null;
+  return versions.some(function (version) {
+    return version && version.sessionId !== sessionId;
+  });
+}
+
+function filterConversationViews(tabs, state, sessionId) {
+  if (!Array.isArray(tabs) || hasVersionHistory(state, sessionId) !== false) return tabs;
+  return tabs.filter(function (tab) { return tab && tab.id !== VERSION_VIEW_ID; });
+}
+
+function installVersionViewFilter(slots, activateChat) {
+  let active = true;
+  const patched = [];
+  const mounted = new Set();
+  const patch = function (key) {
+    if (!active) return;
+    let entries;
+    try { entries = slots.entries(key); } catch (error) { return; }
+    if (!Array.isArray(entries)) return;
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index];
+      if (!entry || !entry.component) continue;
+      if (patched.some(function (record) { return record.entry === entry; })) continue;
+      const original = entry.component;
+      const wrapped = function SessionVersionFiltered(props) {
+        const sessionId = props && props.sessionId;
+        const [, force] = React.useReducer(function (value) { return value + 1; }, 0);
+        React.useEffect(function () {
+          if (!active) return undefined;
+          const unsubscribe = store.subscribe(force);
+          const rerender = function () { force(); };
+          mounted.add(rerender);
+          if (sessionId) store.ensure(sessionId);
+          return function () { mounted.delete(rerender); unsubscribe(); };
+        }, [sessionId, active]);
+        const state = active ? store.get(sessionId)?.state : null;
+        const hasHistory = hasVersionHistory(state, sessionId);
+        const selected = typeof props.useStore === 'function' ? props.useStore(function (value) { return value.view; }) : null;
+        React.useEffect(function () {
+          if (!active || hasHistory !== false || selected !== VERSION_VIEW_ID) return;
+          if (typeof props.selectView === 'function') props.selectView('chat');
+          else {
+            if (typeof activateChat === 'function') activateChat(sessionId);
+            if (typeof props.actions?.setView === 'function') props.actions.setView('chat');
+          }
+        }, [hasHistory, selected, sessionId, props.selectView, props.actions]);
+        const source = props && props.useConversationViews;
+        if (typeof source !== 'function') return h(original, props);
+        const useFilteredConversationViews = function (selector) {
+          const tabs = source(function (value) { return value; });
+          const filtered = React.useMemo(function () {
+            return active ? filterConversationViews(tabs, state, sessionId) : tabs;
+          }, [tabs, hasHistory, active]);
+          return typeof selector === 'function' ? selector(filtered) : filtered;
+        };
+        return h(original, { ...props, useConversationViews: useFilteredConversationViews });
+      };
+      try {
+        entry.component = wrapped;
+        patched.push({ entry: entry, original: original, wrapped: wrapped });
+      } catch (error) {}
+    }
+  };
+  patch('conversation.session');
+  patch('conversation.session.header');
+  const disposers = [];
+  for (const key of ['conversation.session', 'conversation.session.header']) {
+    try { disposers.push(slots.subscribe(key, function () { patch(key); })); } catch (error) {}
+  }
+  return function () {
+    active = false;
+    mounted.forEach(function (rerender) { rerender(); });
+    mounted.clear();
+    for (let index = 0; index < disposers.length; index += 1) {
+      try { disposers[index](); } catch (error) {}
+    }
+    for (let index = 0; index < patched.length; index += 1) {
+      const record = patched[index];
+      try {
+        if (record.entry.component === record.wrapped) record.entry.component = record.original;
+      } catch (error) {}
+    }
+  };
 }
 
 /** Subscribes to the "answer being written" channel of one turn. */
@@ -3722,6 +3811,7 @@ function orderedConversation(target, binding, sessionId) {
 function installRailSync(ctx) {
   const conversation = ctx.get('uiConversation');
   if (!conversation || typeof conversation.binding !== 'function') return undefined;
+  conversationService = conversation;
   const original = conversation.binding;
   const cache = new WeakMap();
   const wrapped = function (source) {
@@ -5111,12 +5201,19 @@ function VersionsView(props) {
   const toolbar = useToolbar(sessionId);
   const state = toolbar && toolbar.state ? toolbar.state : null;
   const versions = state ? state.versions : null;
+  const hasHistory = hasVersionHistory(state, sessionId);
   const [busy, setBusy] = React.useState(null);
   const [error, setError] = React.useState(null);
 
   if (!state) {
     return h('div', { className: 'mtt-view mtt-view-empty' },
-      t(toolbar && toolbar.error ? 'loadError' : 'loading'));
+      h('div', null, t(toolbar && toolbar.error ? 'loadError' : 'loading')),
+      toolbar && toolbar.error
+        ? h('button', {
+          type: 'button', className: 'mtt-btn mtt-btn-small',
+          onClick: function () { store.invalidate(sessionId); },
+        }, t('refresh'))
+        : null);
   }
 
   const nodes = buildTurnTree(versions, sessionId);
@@ -5206,7 +5303,7 @@ function VersionsView(props) {
         onClick: function () { store.invalidate(sessionId); },
       }, t('refresh'))),
     h(ErrorChip, { error: error }),
-    versions && versions.length > 1 ? rows : h('div', { className: 'mtt-empty' }, t('emptyVersions')));
+    hasHistory === true ? rows : h('div', { className: 'mtt-empty' }, t('emptyVersions')));
 }
 
 // Every colour comes from DSH's own theme aliases, and every alias has a
@@ -5719,6 +5816,13 @@ return {
 
     ctx.effect(function () { return styles.insert(CSS); });
     ctx.effect(function () {
+      return installVersionViewFilter(slots, function (sessionId) {
+        const conversation = ctx.get('uiConversation');
+        const binding = conversation && typeof conversation.binding === 'function' ? conversation.binding(sessionId) : null;
+        if (binding && typeof binding.activate === 'function') binding.activate('chat');
+      });
+    }, 'message-toolbar: session-scoped version view');
+    ctx.effect(function () {
       nativeHideStyle.disposed = false;
       nativeHideStyle.render();
       return function () {
@@ -5822,7 +5926,7 @@ return {
       return slots.register(
         {
           name: 'conversation.view',
-          id: 'message-toolbar',
+          id: VERSION_VIEW_ID,
           order: VIEW_ORDER,
           label: function () { return t('view'); },
           inject: function (sessionId) { return { sessionId: sessionId }; },
