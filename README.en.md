@@ -13,7 +13,7 @@
 
 ## Install
 
-Works with DSH Desktop and Web from `0.2.2-rc.5` through `0.2.x`. Check that `dsh --version` runs in your terminal first.
+Works with DSH Desktop and Web in the `^0.3.0-rc.1` range. This maintenance check targets `0.3.0-rc.3`. Check that `dsh --version` runs in your terminal first.
 
 **Windows Desktop (PowerShell)**
 
@@ -67,6 +67,8 @@ npm run sync -- desktop
 ```
 
 Use `web` instead of `desktop` for the Web profile. The sync command requires Node.js and npm.
+
+If you installed through a local link and the plugin directory in your profile points directly to this source folder, run `npm run build` after updating; no copy step is needed. Restart that instance to load the update.
 
 **Open older conversations as usual.** The toolbar uses your saved answer selections and edits without a separate sync step. Older versions that already exist as separate conversations are still available from the version tree.
 

@@ -40,10 +40,10 @@
     "version-tree"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.2-rc.5 <0.3.0-0"
+    "@deepseek-ai/dsh": "^0.3.0-rc.1"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+    "dsh": "^0.3.0-rc.1"
   },
   "dsh": {
     "bundle": {

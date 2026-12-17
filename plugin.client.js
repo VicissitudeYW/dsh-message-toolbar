@@ -4759,6 +4759,17 @@ function AssistantToolbar(props) {
     return base && base.provider && base.model ? { provider: base.provider, model: base.model } : null;
   }
 
+  function regenerationModel() {
+    const answers = state ? state.answers : null;
+    const slot = answers && typeof turn === 'number' ? answers[turn] : null;
+    if (!slot || !slot.active || slot.active === 'native') return undefined;
+    const items = Array.isArray(slot.items) ? slot.items : [];
+    const active = items.find(function (item) { return item.id === slot.active; });
+    return active && active.provider && active.model
+      ? { provider: active.provider, model: active.model }
+      : undefined;
+  }
+
   const [menu, setMenu] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   // The shared live cell survives a toolbar remount and is cleared immediately
@@ -4848,7 +4859,7 @@ function AssistantToolbar(props) {
       await rerunTurnInPlace({
         sessionId: sessionId,
         turn: turn,
-        model: currentModel(),
+        model: regenerationModel(),
         stopPrevious: prefs.stopPrevious,
       });
       showToast(t('answerRegenerated'));
