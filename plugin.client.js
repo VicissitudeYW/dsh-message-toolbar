@@ -5445,12 +5445,16 @@ const CSS = [
   // with its source exposed.
   // The box itself is the composer's: the same input surface, the same panel
   // radius, the same soft elevation with the hairline stroke drawn as part of it.
-  '.mtt-answer-edit{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;padding:10px 12px 8px;border:0;--dsw-elevation-stroke-color:var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--mtt-surface-2));box-shadow:var(--dsw-elevation-soft,inset 0 0 0 .5px var(--mtt-line))}',
-  '.mtt-answer-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}',
-  '.mtt-answer-edit-label{font-size:12px;color:var(--mtt-fg-3)}',
-  '.mtt-answer-edit-tools{display:flex;align-items:center;gap:4px}',
-  '.mtt-answer-edit-input{display:block;width:100%;height:clamp(140px,34vh,360px);resize:vertical;border:0;background:transparent;color:var(--mtt-fg);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.6;padding:0;outline:none;overflow:auto;overscroll-behavior:contain}',
+  '.mtt-answer-edit{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;padding:12px;border:1px solid var(--dsw-alias-border-l2,var(--mtt-line));--dsw-elevation-stroke-color:var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-panel,16px);background:var(--dsw-specific-input-major,var(--mtt-surface-2));box-shadow:var(--dsw-elevation-soft,0 2px 8px rgba(0,0,0,.1));transition:border-color 120ms,box-shadow 120ms}',
+  '.mtt-answer-edit:focus-within{border-color:var(--mtt-primary);box-shadow:var(--dsw-elevation-soft,0 2px 8px rgba(0,0,0,.1)),0 0 0 3px var(--mtt-hover-accent)}',
+  '.mtt-answer-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0}',
+  '.mtt-answer-edit-label{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 8px;background:var(--mtt-hover-accent);color:var(--mtt-fg-2);font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.01em}',
+  '.mtt-answer-edit-label::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--mtt-primary)}',
+  '.mtt-answer-edit-tools{display:flex;align-items:center;gap:6px}',
+  '.mtt-answer-edit-input{display:block;box-sizing:border-box;width:100%;height:clamp(140px,34vh,360px);resize:vertical;border:1px solid var(--mtt-line);border-radius:var(--mtt-radius);padding:12px 14px;background:var(--dsw-alias-bg-layer-2,var(--mtt-surface-2));color:var(--mtt-fg);font-family:inherit;font-size:var(--dsh-content-font-size,14px);line-height:1.6;outline:none;overflow:auto;overscroll-behavior:contain;transition:border-color 120ms}',
+  '.mtt-answer-edit-input:focus{border-color:var(--mtt-primary)}',
   '.mtt-answer-edit-input::placeholder{color:var(--mtt-fg-3)}',
+  '@media (prefers-reduced-motion:reduce){.mtt-answer-edit,.mtt-answer-edit-input{transition:none}}',
   // The question editor is the answer editor where a bubble would be: same box,
   // same head, plus `send`. It sits right-aligned under the attachment cards.
   // Same box as the answer editor, sized to the width the bubble would have used.
